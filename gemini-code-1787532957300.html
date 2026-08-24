@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>말랑말랑 넌센스 퀴즈 클래스</title>
+    <style>
+        /* 깔끔하고 트렌디한 웹 디자인 스타일링 */
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .quiz-container {
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        h1 { color: #4A90E2; margin-bottom: 10px; font-size: 24px; }
+        p.subtitle { color: #777; font-size: 14px; margin-bottom: 30px; }
+        .screen { display: none; }
+        .active { display: block; }
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+            text-align: center;
+        }
+        input[type="text"]:focus { border-color: #4A90E2; }
+        button {
+            background-color: #4A90E2;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #357ABD; }
+        .question-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .score-text { font-size: 24px; font-weight: bold; color: #2ecc71; margin: 20px 0; }
+        .feedback { font-size: 15px; color: #555; line-height: 1.5; background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .progress { font-size: 13px; color: #888; margin-bottom: 10px; text-align: left; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <!-- 1. 시작 화면 (이름 입력) -->
+    <div id="start-screen" class="screen active">
+        <h1>🧠 넌센스 퀴즈 스타트!</h1>
+        <p class="subtitle">50문제 중 랜덤 10문제가 출제됩니다.</p>
+        <input type="text" id="user-name" placeholder="플레이어 이름을 입력하세요" autocomplete="off">
+        <br>
+        <button onclick="startQuiz()">게임 시작하기 🚀</button>
+    </div>
+
+    <!-- 2. 퀴즈 화면 (문제 및 답 입력) -->
+    <div id="quiz-screen" class="screen">
+        <div id="progress" class="progress">문제 1 / 10</div>
+        <div id="question" class="question-box">질문이 들어갈 자리입니다.</div>
+        <input type="text" id="user-answer" placeholder="정답을 적어주세요 (공백없이)" autocomplete="off">
+        <br>
+        <button onclick="submitAnswer()">정답 제출 ✔</button>
+    </div>
+
+    <!-- 3. 결과 화면 (점수 및 평가) -->
+    <div id="result-screen" class="screen">
+        <h1>🎉 플레이 종료!</h1>
+        <div id="final-name" style="font-weight: bold; color: #333;">도전자: </div>
+        <div id="final-score" class="score-text">0점 / 100점</div>
+        <div id="final-eval" class="feedback">평가가 들어갈 자리입니다.</div>
+        <button onclick="resetGame()" style="background-color: #ff6b6b;">다시 도전하기 🔄</button>
+    </div>
+</div>
+
+<script>
+    // 💎 엄선된 넌센스 퀴즈 50문제 데이터 뱅크
+    const quizBank = [
+        {q: "왕이 넘어지면?", a: "킹콩"}, {q: "차가 울면?", a: "타이거"}, {q: "오리가 얼면?", a: "언덕"},
+        {q: "소가 서울로 가면?", a: "소설가"}, {q: "딸기가 회사에서 잘리면?", a: "딸기시럽"},
+        {q: "고래 두 마리가 같이 소리를 지르면?", a: "고래고래"}, {q: "우유가 아프면?", a: "앙팡"},
+        {q: "아몬드가 죽으면?", a: "다이아몬드"}, {q: "사과가 웃으면?", a: "풋사과"},
+        {q: "바나나가 웃으면?", a: "바나나킥"}, {q: "소나무가 삐지면?", a: "칫솔"},
+        {q: "원숭이를 불에 구우면?", a: "구운몽"}, {q: "도둑이 가장 싫어하는 아이스크림은?", a: "누가바"},
+        {q: "세 사람만 탈 수 있는 차는?", "a": "인삼차"}, {q: "진짜 새의 이름은?", a: "참새"},
+        {q: "세상에서 가장 가난한 왕은?", a: "최저임금"}, {q: "신발이 화가 나면?", a: "신발끈"},
+        {q: "세상에서 가장 뜨거운 과일은?", a: "천두복숭아"}, {q: "가장 야한 채소는?", a: "버섯"},
+        {q: "반성문을 영어로 하면?", a: "글로벌"}, {q: "할아버지가 좋아하는 돈은?", a: "할머니"},
+        {q: "피카츄가 담배를 주우면서 하는 말은?", a: "피까"}, {q: "청바지를 가지고 있는 사람을 세 글자로?", a: "소유진"},
+        {q: "비가 한 시간 동안 오면?", a: "추적 60분"}, {q: "세상에서 가장 아름다운 개는?", a: "미개"},
+        {q: "물고기의 반댓말은?", a: "불고기"}, {q: "얼음이 죽으면?", a: "다이빙"},
+        {q: "전주비빔밥보다 신선한 비빔밥은?", a: "이번주비빔밥"}, {q: "깨가 죽으면?", a: "주근깨"},
+        {q: "쥐가 네 마리 모이면?", a: "쥐포"}, {q: "사람이 항상 가지고 다니는 흉기는?", a: "머리카락"},
+        {q: "김밥이 죽으면 어디로 갈까?", a: "김밥천국"}, {q: "아이스크림이 죽으면?", a: "다이하드"},
+        {q: "호두가 웃으면?", a: "호호바"}, {q: "장사를 가장 잘하는 동물은?", a: "사자"},
+        {q: "가수 비가 날씬한 이유는?", a: "비사이로막가"}, {q: "닦아도 닦아도 더러워지는 것은?", a: "걸레"},
+        {q: "먹고살기 위해 하는 내기는?", a: "모내기"}, {q: "펭귄이 다니는 고등학교는?", a: "냉장고"},
+        {q: "추장보다 높은 사람은?", a: "고추장"}, {q: "고추장보다 높은 사람은?", a: "초고추장"},
+        {q: "초고추장보다 높은 사람은?", a: "태양초고추장"}, {q: "닭이 스키니진을 입으면?", a: "닭살"},
+        {q: "서울이 추우면?", a: "서울시립대"}, {q: "신데렐라가 잠을 못 자면?", a: "모짜렐라"},
+        {q: "오만 원짜리 지폐가 찢어지면?", a: "오만상"}, {q: "소가 웃으면?", a: "우하하"},
+        {q: "하늘과 땅 사이에 있는 것은?", a: "과"}, {q: "세상에서 가장 가벼운 뼈는?", a: "날개뼈"},
+        {q: "보석들이 가득 찬 집은?", a: "보석상자"}
+    ];
+
+    let userName = "";
+    let selectedQuizzes = [];
+    let currentIdx = 0;
+    let score = 0;
+
+    // 엔터키 지원 기능
+    document.getElementById("user-name").addEventListener("keyup", (e) => { if(e.key === "Enter") startQuiz(); });
+    document.getElementById("user-answer").addEventListener("keyup", (e) => { if(e.key === "Enter") submitAnswer(); });
+
+    // 퀴즈 시작 (이름 저장 및 10문제 무작위 추출)
+    function startQuiz() {
+        const nameInput = document.getElementById("user-name").value.trim();
+        userName = nameInput ? nameInput : "게스트 플레이어";
+        
+        // 50문제 중 중복 없이 무작위 10문제 추출 알고리즘
+        const shuffled = [...quizBank].sort(() => 0.5 - Math.random());
+        selectedQuizzes = shuffled.slice(0, 10);
+        
+        currentIdx = 0;
+        score = 0;
+
+        switchScreen("start-screen", "quiz-screen");
+        showQuestion();
+    }
+
+    // 문제 표출
+    function showQuestion() {
+        document.getElementById("progress").innerText = `문제 ${currentIdx + 1} / 10`;
+        document.getElementById("question").innerText = `👉 ${selectedQuizzes[currentIdx].q}`;
+        document.getElementById("user-answer").value = "";
+        document.getElementById("user-answer").focus();
+    }
+
+    // 정답 제출 및 처리 조건 판단
+    function submitAnswer() {
+        const userAns = document.getElementById("user-answer").value.trim().replace(/\s+/g, "");
+        const correctAns = selectedQuizzes[currentIdx].a.replace(/\s+/g, "");
+
+        if(!userAns) {
+            alert("답을 입력해 주세요! 😊");
+            return;
+        }
+
+        if(userAns === correctAns) {
+            alert("✨ 정답입니다! (+10점)");
+            score += 10;
+        } else {
+            alert(`❌ 아쉽네요!\n정답은 [ ${selectedQuizzes[currentIdx].a} ] 입니다.`);
+        }
+
+        currentIdx++;
+        if(currentIdx < 10) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    // 결과 화면 출력 설계
+    function showResult() {
+        switchScreen("quiz-screen", "result-screen");
+        document.getElementById("final-name").innerText = `👤 도전자 성함: ${userName}`;
+        document.getElementById("final-score").innerText = `${score}점 / 100점`;
+
+        let evalMsg = "";
+        if (score === 100) evalMsg = "🏅 대박! 완벽해요! 당신을 온 세상이 인정한 넌센스 유머 마스터로 임명합니다!";
+        else if (score >= 70) evalMsg = "💡 센스 만점! 뇌가 아주 유연하고 트렌디한 감각을 가지고 계시네요.";
+        else if (score >= 40) evalMsg = "🌱 무난한 실력! 일상 속 소소한 아재개그를 소화할 수 있는 수준입니다.";
+        else evalMsg = "🔋 유머 충전 필요! 넌센스 배터리가 방전되었으니 다시 도전해서 감을 찾아보세요!";
+
+        document.getElementById("final-eval").innerText = evalMsg;
+    }
+
+    // 화면 전환 유틸리티
+    function switchScreen(hideId, showId) {
+        document.getElementById(hideId).classList.remove("active");
+        document.getElementById(showId).classList.add("active");
+    }
+
+    // 다시 하기 초기화
+    function resetGame() {
+        document.getElementById("user-name").value = "";
+        switchScreen("result-screen", "start-screen");
+    }
+</script>
+
+</body>
+</html>
